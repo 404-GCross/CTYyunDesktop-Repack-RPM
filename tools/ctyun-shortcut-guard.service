@@ -1,0 +1,12 @@
+[Unit]
+Description=Block KDE global shortcuts while CTYun Cloud Desktop is focused
+Documentation=man:systemd.service(5)
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/ctyun-shortcut-guard
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

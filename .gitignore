@@ -1,0 +1,39 @@
+# Vendor/client packages and generated archives
+*.deb
+*.rpm
+*.tar.gz
+*.tar.xz
+*.tar.zst
+*.zip
+
+# RPM build output
+rpmbuild/
+
+# Local legacy helpers that depend on an extracted vendor payload
+install-fedora.sh
+uninstall-fedora.sh
+
+# Extracted Debian package contents
+CtyunClouddeskPublic-*/
+data/
+control/
+debian-binary
+
+# Vendor payload paths if someone extracts at repository root
+opt/
+usr/bin/ark-update-*
+usr/share/applications/CtyunClouddeskPublic.desktop
+lib/systemd/system/ark-update-CtyunClouddeskPublic.service
+
+# Binary/vendor artifacts
+*.so
+*.so.*
+*.pak
+*.rcc
+*.qm
+
+# Local editor and OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
