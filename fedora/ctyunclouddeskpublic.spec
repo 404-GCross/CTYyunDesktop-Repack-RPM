@@ -1,5 +1,6 @@
 %global app_id CtyunClouddeskPublic
 %global service_name ark-update-CtyunClouddeskPublic.service
+%global daemon_service clouddesktop-daemon.service
 %global debug_package %{nil}
 %global __brp_check_rpaths %{nil}
 %{!?pkg_version:%global pkg_version 4.0.1.958}
@@ -76,11 +77,20 @@ rm -rf %{buildroot}
 mkdir -p %{buildroot}
 tar -xzf %{SOURCE0} -C %{buildroot}
 
-if [ -f "%{buildroot}/lib/systemd/system/%{service_name}" ]; then
-  install -D -m 0644 "%{buildroot}/lib/systemd/system/%{service_name}" \
-    "%{buildroot}%{_unitdir}/%{service_name}"
-  rm -f "%{buildroot}/lib/systemd/system/%{service_name}"
-  find "%{buildroot}/lib" -depth -type d -empty -delete 2>/dev/null || true
+for unit in %{service_name} %{daemon_service}; do
+  src="%{buildroot}/lib/systemd/system/$unit"
+  if [ -f "$src" ]; then
+    install -D -m 0644 "$src" "%{buildroot}%{_unitdir}/$unit"
+    rm -f "$src"
+  fi
+done
+find "%{buildroot}/lib" -depth -type d -empty -delete 2>/dev/null || true
+
+echo '%{_unitdir}/%{service_name}' > systemd.files
+if [ -f "%{buildroot}%{_unitdir}/%{daemon_service}" ]; then
+  install -d -m 1777 "%{buildroot}%{_sharedstatedir}/%{app_id}"
+  echo '%{_unitdir}/%{daemon_service}' >> systemd.files
+  echo '%%dir %%attr(1777,root,root) %{_sharedstatedir}/%{app_id}' >> systemd.files
 fi
 
 chmod 0755 "%{buildroot}/opt/ctg/%{app_id}/clouddesktop-qml" \
@@ -119,9 +129,15 @@ udevadm control --reload-rules >/dev/null 2>&1 || :
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || :
 systemctl daemon-reload >/dev/null 2>&1 || :
 systemctl enable --now %{service_name} >/dev/null 2>&1 || :
+if [ -f "%{_unitdir}/%{daemon_service}" ]; then
+  systemctl enable --now %{daemon_service} >/dev/null 2>&1 || :
+fi
 
 %preun
 if [ "$1" -eq 0 ]; then
+  if [ -f "%{_unitdir}/%{daemon_service}" ]; then
+    systemctl disable --now %{daemon_service} >/dev/null 2>&1 || :
+  fi
   systemctl disable --now %{service_name} >/dev/null 2>&1 || :
 fi
 
@@ -135,13 +151,12 @@ udevadm control --reload-rules >/dev/null 2>&1 || :
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || :
 systemctl daemon-reload >/dev/null 2>&1 || :
 
-%files
+%files -f systemd.files
 %dir /opt/ctg
 /opt/ctg/%{app_id}
 /usr/bin/ark-update-CtyunClouddeskPublic
 /usr/bin/ark-update-CtyunClouddeskPublicd
 /usr/share/applications/%{app_id}.desktop
-%{_unitdir}/%{service_name}
 %ghost /etc/udev/rules.d/99-clink.rules
 
 %changelog
